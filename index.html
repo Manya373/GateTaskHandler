@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aditya's GATE ECE 2026 Tracker</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{--bg:#f5f8ff;--card:#ffffff;--accent:#2a4eff;--muted:#6b7280}
+    *{box-sizing:border-box}
+    body{font-family:'Poppins',sans-serif;margin:0;background:var(--bg);color:#0b1220}
+    header{background:linear-gradient(90deg,var(--accent),#3b6bff);color:#fff;padding:22px 16px;text-align:center;position:relative}
+    header h1{margin:0;font-size:1.4rem}
+    header p{margin:6px 0 0;opacity:.95}
+    .topbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 18px}
+    .container{width:95%;max-width:1100px;margin:18px auto 80px}
+    .controls{display:flex;gap:10px;align-items:center}
+    .card{background:var(--card);padding:18px;border-radius:12px;box-shadow:0 6px 18px rgba(20,30,60,.06);margin-bottom:16px}
+    .subject-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+    @media(max-width:880px){.subject-grid{grid-template-columns:1fr}}
+    .subject-title{font-weight:600;color:var(--accent);font-size:1.05rem}
+    .weight{font-size:.9rem;color:var(--muted);margin-top:6px}
+    table{width:100%;margin:10px 0;border-collapse:collapse}
+    td{padding:6px 8px;border-top:1px dashed #eef2ff;font-size:.95rem}
+    .ticks{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px}
+    .ticks label{font-size:.9rem;color:#123}
+    input[type=checkbox]{transform:scale(1.05);margin-right:6px}
+    .summary{display:flex;gap:12px;flex-wrap:wrap}
+    .stat{background:linear-gradient(180deg,#fff,#fbfdff);padding:12px;border-radius:10px;min-width:130px;text-align:center;box-shadow:0 4px 10px rgba(30,40,80,.04)}
+    .stat .num{font-weight:700;color:var(--accent);font-size:1.25rem}
+    .quote{font-style:italic;color:#334155;padding:10px 14px;border-left:4px solid var(--accent);background:linear-gradient(90deg,#ffffff00,#ffffff00);border-radius:8px}
+    .search{padding:10px;border-radius:8px;border:1px solid #e6eefc;background:#fff;min-width:240px}
+    .actions{display:flex;gap:8px}
+    button.btn{background:var(--accent);color:#fff;padding:9px 12px;border-radius:8px;border:0;cursor:pointer}
+    button.ghost{background:#fff;border:1px solid #cfe0ff;color:var(--accent);padding:9px 12px;border-radius:8px;cursor:pointer}
+    footer{position:fixed;right:18px;bottom:18px}
+    .login-modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,8,20,.35);z-index:60}
+    .login-box{background:#fff;padding:20px;border-radius:12px;width:320px;box-shadow:0 10px 30px rgba(10,20,40,.2)}
+    .small{font-size:.85rem;color:var(--muted)}
+    .progress-bar{height:10px;background:#eef4ff;border-radius:8px;overflow:hidden}
+    .progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),#5b7dff);width:0%}
+    .logo-row{display:flex;align-items:center;gap:12px}
+    .logo-circle{width:48px;height:48px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--accent);font-weight:700;box-shadow:0 4px 12px rgba(30,40,80,.06)}
+    /* Side menu */
+    #sideMenu a{color:var(--accent);text-decoration:none}
+    #calendar{max-height:320px;overflow:auto;padding-top:8px}
+    /* Small responsive */
+    @media(max-width:520px){
+      .search{min-width:140px}
+      .stat{min-width:100px}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div id="menuBtn" style="position:absolute;left:16px;top:20px;font-size:26px;cursor:pointer;color:rgba(255,255,255,0.95);">
+      &#9776;
+    </div>
+
+    <div class="logo-row" style="justify-content:center;">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+        <div class="logo-circle">A</div>
+      </div>
+    </div>
+
+    <h1 id="mainHeading">Hey Aditya — I'll help manage your GATE ECE 2026 syllabus</h1>
+    <p class="small" style="color:white;opacity:1;">
+      Track subjects, tick progress (Studied · Solved Questions · Made Notes · Revised). Progress saves automatically.
+    </p>
+  </header>
+
+  <div class="container">
+    <div class="card topbar">
+      <div class="summary" style="align-items:center">
+        <div class="stat"><div class="small">Subjects</div><div id="totalSubjects" class="num">0</div></div>
+        <div class="stat"><div class="small">Topics Completed</div><div id="completedTopics" class="num">0</div></div>
+        <div class="stat"><div class="small">Overall Progress</div><div class="num" id="overallPercent">0%</div>
+          <div style="margin-top:8px" class="progress-bar"><div id="overallBar" class="progress-fill"></div></div>
+        </div>
+      </div>
+
+      <div style="margin-left:auto;display:flex;gap:10px;align-items:center">
+        <input id="search" class="search" placeholder="Search subject or topic...">
+        <div class="actions">
+          <button id="openLogin" class="btn">Login</button>
+          <button id="resetAll" class="ghost">Reset</button>
+          <!-- Save Progress button in topbar (Option B) -->
+          <button id="manualSave" class="ghost">Save Progress</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="quote" id="quote">"Success is the sum of small efforts repeated day in and day out."</div>
+    </div>
+
+    <div id="subjects" class="subject-grid">
+      <!-- Subject cards will be injected here -->
+    </div>
+
+  </div>
+
+  <footer>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button id="export" class="btn">Export Progress</button>
+      <button id="importBtn" class="ghost">Import</button>
+    </div>
+  </footer>
+
+  <!-- Login modal (simple local-only) -->
+  <div id="loginModal" class="login-modal" style="display:none">
+    <div class="login-box">
+      <h3 style="margin:0 0 6px">Login</h3>
+      <div class="small">Enter name to personalise (no backend, local only)</div>
+      <input id="nameInput" style="width:100%;padding:10px;margin:10px 0;border-radius:8px;border:1px solid #eef4ff" placeholder="Aditya">
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button id="closeLogin" class="ghost">Cancel</button>
+        <button id="saveName" class="btn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Side menu -->
+  <div id="sideMenu" style="
+      position:fixed;left:-260px;top:0;height:100%;width:260px;
+      background:#fff;box-shadow:4px 0 18px rgba(0,0,0,.1);
+      padding:20px;transition:0.3s;z-index:200;">
+    <h3 style="margin-top:8px">Menu</h3>
+    <ul style="list-style:none;padding:0;margin-top:12px;line-height:2;">
+      <li><a href="#" id="openNotes">📝 Notes</a></li>
+      <li><a href="#" id="openMocks">📆 Mock Tests</a></li>
+      <li><a href="#" id="openSettings">⚙️ Settings</a></li>
+    </ul>
+  </div>
+
+  <!-- Notes modal -->
+  <div id="notesModal" class="login-modal" style="display:none">
+    <div class="login-box" style="width:380px">
+      <h3 style="margin:0 0 6px">Daily Notes</h3>
+      <div class="small" style="margin-bottom:8px">Write today's target or observations</div>
+      <textarea id="notesText" style="width:100%;height:140px;padding:10px;border-radius:8px;border:1px solid #e6eefc"></textarea>
+      <label style="display:flex;align-items:center;margin:10px 0;">
+        <input id="notesDone" type="checkbox" style="margin-right:6px;"> Completed
+      </label>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button id="closeNotesBtn" class="ghost">Close</button>
+        <button id="saveNotesBtn" class="btn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mock calendar modal -->
+  <div id="mockModal" class="login-modal" style="display:none">
+    <div class="login-box" style="width:420px">
+      <h3 style="margin:0 0 6px">Mock Test Calendar</h3>
+      <div class="small" style="margin-bottom:8px">Tap a date: 1st = given (green), 2nd = missed (red), 3rd = reset.</div>
+      <div id="calendar" style="display:flex;flex-wrap:wrap;"></div>
+      <div style="text-align:right;margin-top:10px">
+        <button id="closeMockBtn" class="btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Data: subjects + topics + weight
+    const data = [
+      {title:'Engineering Mathematics', weight:13, topics:[
+        'Linear Algebra','Calculus','Differential Equations','Vector Analysis','Complex Analysis','Probability & Statistics'
+      ]},
+      {title:'Digital Circuits', weight:9, topics:[
+        'Number Representations','Combinational circuits','Sequential circuits','Arithmetic circuits','Logic gates & CMOS implementations'
+      ]},
+      {title:'Analog Circuits', weight:7, topics:[
+        'Diode Circuits','Amplifiers','Op-amp Circuits','Active filters','Oscillators & Schmitt triggers'
+      ]},
+      {title:'Signals & Systems', weight:10, topics:[
+        'Continuous-time signals','Fourier series & transform','LTI systems','Sampling theorem','DTFT/DFT/Z-transform'
+      ]},
+      {title:'Control Systems', weight:5, topics:[
+        'Feedback & Transfer function','Stability criteria','Bode & root-locus','State-space model','Compensation'
+      ]},
+      {title:'Communications', weight:13, topics:[
+        'Random Processes','Analog Communications','Digital Communications','Information Theory','Error correction'
+      ]},
+      {title:'Networks Theory', weight:12, topics:[
+        'Circuit analysis','Two-port networks','Laplace domain analysis','Network theorems','Power transfer'
+      ]},
+      {title:'Electronic Devices', weight:6, topics:[
+        'Semiconductors','Carrier Transport','PN-junction & Diodes','BJT & MOSFET','Photodiodes & LEDs'
+      ]},
+      {title:'Electromagnetics', weight:6, topics:[
+        'Maxwell equations','Plane waves','Transmission lines','Waveguides','Antennas & Arrays'
+      ]},
+      {title:'General Aptitude', weight:15, topics:[
+        'Quantitative Ability','Logical Reasoning','Verbal Ability','Data Interpretation'
+      ]}
+    ];
+
+    // Quotes rotation
+    const quotes = [
+      'Success is the sum of small efforts repeated day in and day out.',
+      'Don\'t watch the clock; do what it does. Keep going.',
+      'Believe you can and you\'re halfway there.',
+      'Little by little, a little becomes a lot.'
+    ];
+
+    // Utilities for localStorage
+    const STORAGE_KEY = 'gate_ece_progress_v1';
+    let progress = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+
+    function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); updateSummary(); }
+    function resetAll(){ if(confirm('Reset all progress?')){ progress = {}; save(); renderSubjects(); } }
+
+    // Render subjects
+    const subjectsEl = document.getElementById('subjects');
+    function renderSubjects(filter){
+      subjectsEl.innerHTML = '';
+      data.forEach((s,si)=>{
+        if(filter){ const f = filter.toLowerCase(); if(!s.title.toLowerCase().includes(f) && !s.topics.some(t=>t.toLowerCase().includes(f))) return; }
+        const card = document.createElement('div'); card.className='card';
+        const id = 'sub_'+si;
+        card.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+            <div>
+              <div class="subject-title">${s.title}</div>
+              <div class="weight">Weightage: ${s.weight}%</div>
+            </div>
+            <div style="text-align:right">
+              <div class="small">Topics: ${s.topics.length}</div>
+              <div style="margin-top:8px;" class="small">Progress: <span id="pcount_${id}">0</span>/<span>${s.topics.length}</span></div>
+            </div>
+          </div>
+          <table id="tbl_${id}"></table>
+          <div class="ticks">
+            <label><input data-sub="${id}" data-mode="studied" type="checkbox"> Studied</label>
+            <label><input data-sub="${id}" data-mode="solved" type="checkbox"> Solved Qs</label>
+            <label><input data-sub="${id}" data-mode="notes" type="checkbox"> Made Notes</label>
+            <label><input data-sub="${id}" data-mode="revised" type="checkbox"> Revised</label>
+          </div>
+        `;
+
+        // topics rows
+        const tbl = card.querySelector('#tbl_'+id);
+        s.topics.forEach((t,ti)=>{
+          const row = document.createElement('tr');
+          row.innerHTML = `<td>${t}</td><td style="text-align:right"><label class="small"><input type=checkbox data-topic="${id}_${ti}" ${getCheck(id,ti,'done')? 'checked':''}> Done</label></td>`;
+          tbl.appendChild(row);
+        });
+
+        // load ticks
+        const ticks = card.querySelectorAll('input[type=checkbox][data-sub]');
+        ticks.forEach(cb=>{
+          const mode = cb.dataset.mode; cb.checked = !!getSubTick(id,mode);
+          cb.addEventListener('change',e=>{ setSubTick(id,mode,e.target.checked); });
+        });
+
+        // topic done checkboxes add handler
+        const topicChecks = card.querySelectorAll('input[type=checkbox][data-topic]');
+        topicChecks.forEach(ch=>{ ch.addEventListener('change',e=>{ const [_,ti] = e.target.dataset.topic.split('_'); setTopicDone(id,ti, e.target.checked); }); });
+
+        subjectsEl.appendChild(card);
+        updateSubCountUI(id);
+      });
+      document.getElementById('totalSubjects').innerText = data.length;
+      updateSummary();
+    }
+
+    // Progress helpers
+    function getCheck(sub,ti,key){ if(progress[sub] && progress[sub].topics && progress[sub].topics[ti]) return progress[sub].topics[ti][key]; return false }
+    function setTopicDone(sub,ti,val){ progress[sub]=progress[sub]||{ticks:{},topics:{}}; progress[sub].topics[ti]=progress[sub].topics[ti]||{}; progress[sub].topics[ti].done=val; save(); updateSubCountUI(sub); }
+    function getSubTick(sub,mode){ return progress[sub] && progress[sub].ticks && progress[sub].ticks[mode]; }
+    function setSubTick(sub,mode,val){ progress[sub]=progress[sub]||{ticks:{},topics:{}}; progress[sub].ticks[mode]=val; save(); }
+
+    function updateSubCountUI(sub){
+      const idx = parseInt(sub.split('_')[1]);
+      const total = data[idx].topics.length;
+      let done = 0; for(let i=0;i<total;i++) if(getCheck(sub,i,'done')) done++;
+      const el = document.getElementById('pcount_'+sub);
+      if(el) el.innerText = done;
+    }
+
+    function updateSummary(){
+      let totalTopics=0, completed=0;
+      data.forEach((s,si)=>{ totalTopics+=s.topics.length; const subId='sub_'+si; for(let i=0;i<s.topics.length;i++) if(getCheck(subId,i,'done')) completed++; });
+      document.getElementById('completedTopics').innerText = completed;
+      const perc = totalTopics? Math.round((completed/totalTopics)*100):0;
+      document.getElementById('overallPercent').innerText = perc+'%';
+      document.getElementById('overallBar').style.width = perc+'%';
+    }
+
+    // Export / Import
+    document.getElementById('export').addEventListener('click',()=>{
+      const blob = new Blob([JSON.stringify(progress,null,2)],{type:'application/json'});
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download='gate_progress.json'; a.click();
+    });
+    document.getElementById('importBtn').addEventListener('click',()=>{
+      const inp = document.createElement('input'); inp.type='file'; inp.accept='.json'; inp.onchange = e=>{
+        const f = e.target.files[0]; if(!f) return; const r = new FileReader(); r.onload = ev=>{ try{ progress = JSON.parse(ev.target.result); save(); renderSubjects(); alert('Imported'); }catch(err){alert('Invalid file');} }; r.readAsText(f);
+      }; inp.click();
+    });
+
+    // Reset
+    document.getElementById('resetAll').addEventListener('click',resetAll);
+
+    // Search
+    document.getElementById('search').addEventListener('input',e=>{ renderSubjects(e.target.value); });
+
+    // Quotes rotation
+    let qIdx = 0; function rotateQuote(){ qIdx = (qIdx+1)%quotes.length; document.getElementById('quote').innerText = '"'+quotes[qIdx]+'"'; }
+    setInterval(rotateQuote,7000);
+
+    // Login modal
+    document.getElementById('openLogin').addEventListener('click',()=>{ document.getElementById('loginModal').style.display='flex'; });
+    document.getElementById('closeLogin').addEventListener('click',()=>{ document.getElementById('loginModal').style.display='none'; });
+    document.getElementById('saveName').addEventListener('click',()=>{ const name = document.getElementById('nameInput').value.trim()||'Aditya'; localStorage.setItem('gate_user',name); document.getElementById('mainHeading').innerText = `Hey ${name} — I'll help manage your GATE ECE 2026 syllabus`; document.getElementById('loginModal').style.display='none'; });
+
+    // Initialize progress object structure if older formats
+    function migrate(){ if(!progress) progress = {}; }
+
+    // Render once
+    migrate(); renderSubjects();
+
+    // attach live handlers to dynamic elements via delegation (to handle persisted changes)
+    // Listen for changes on topic checkboxes after rendering
+    document.addEventListener('change', function(e){
+      if(e.target && e.target.dataset && e.target.dataset.topic){ const [sid,ti] = e.target.dataset.topic.split('_'); setTopicDone(sid,ti,e.target.checked); }
+    });
+
+    // On load, personalise header if name stored
+    const name = localStorage.getItem('gate_user'); if(name) document.getElementById('mainHeading').innerText = `Hey ${name} — I'll help manage your GATE ECE 2026 syllabus`;
+
+    // Small UX: allow clicking anywhere on subject card to toggle first topic done (quick demo)
+    subjectsEl.addEventListener('click', (e)=>{
+      const row = e.target.closest('tr'); if(!row) return; const cb = row.querySelector('input[type=checkbox]'); if(cb){ cb.checked = !cb.checked; cb.dispatchEvent(new Event('change')); }
+    });
+
+    // Save before unload
+    window.addEventListener('beforeunload', save);
+
+    /* -------------------------
+       Manual Save button
+       ------------------------- */
+    document.getElementById('manualSave').addEventListener('click', () => {
+      save();
+      // subtle UI feedback
+      const b = document.getElementById('manualSave');
+      b.innerText = 'Saved';
+      setTimeout(()=> b.innerText = 'Save Progress', 1100);
+    });
+
+    /* -------------------------
+       Side menu behaviour
+       ------------------------- */
+    document.getElementById('menuBtn').onclick = () => {
+      const m = document.getElementById('sideMenu');
+      m.style.left = m.style.left === '0px' ? '-260px' : '0px';
+    };
+
+    // Close menu when clicking outside it
+    document.addEventListener('click', (e)=>{
+      const menu = document.getElementById('sideMenu');
+      const btn = document.getElementById('menuBtn');
+      if(!menu.contains(e.target) && !btn.contains(e.target) && menu.style.left === '0px'){
+        menu.style.left = '-260px';
+      }
+    });
+
+    /* -------------------------
+       Notes: localStorage backed
+       ------------------------- */
+    let notes = JSON.parse(localStorage.getItem("gate_notes") || "{}");
+
+    document.getElementById("openNotes").onclick = (ev) => {
+      ev.preventDefault();
+      document.getElementById("notesModal").style.display = "flex";
+      document.getElementById("notesText").value = notes.text || "";
+      document.getElementById("notesDone").checked = notes.done || false;
+      document.getElementById('sideMenu').style.left = '-260px';
+    };
+
+    document.getElementById("saveNotesBtn").addEventListener('click', ()=>{
+      saveNotes();
+    });
+    document.getElementById("closeNotesBtn").addEventListener('click', ()=>{
+      closeNotes();
+    });
+
+    function saveNotes(){
+      notes = {
+        text: document.getElementById("notesText").value,
+        done: document.getElementById("notesDone").checked,
+        updatedAt: new Date().toISOString()
+      };
+      localStorage.setItem("gate_notes", JSON.stringify(notes));
+      alert("Notes Saved");
+      closeNotes();
+    }
+
+    function closeNotes(){
+      document.getElementById("notesModal").style.display = "none";
+    }
+
+    /* -------------------------
+       Mock tests calendar
+       ------------------------- */
+    let mockData = JSON.parse(localStorage.getItem("gate_mocks") || "{}");
+
+    document.getElementById("openMocks").onclick = (ev) => {
+      ev.preventDefault();
+      generateCalendar();
+      document.getElementById("mockModal").style.display = "flex";
+      document.getElementById('sideMenu').style.left = '-260px';
+    };
+
+    document.getElementById("closeMockBtn").addEventListener('click', ()=> closeMock());
+
+    function toggleMock(date){
+      if(!mockData[date]) mockData[date] = 0;
+      mockData[date] = (mockData[date] + 1) % 3;
+      localStorage.setItem("gate_mocks", JSON.stringify(mockData));
+      generateCalendar();
+    }
+
+    function generateCalendar(){
+      const cal = document.getElementById("calendar");
+      cal.innerHTML = "";
+      // Show current month calendar
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = now.getMonth(); // 0-based
+      const firstDay = new Date(y, m, 1).getDay(); // 0..6 (Sun..Sat)
+      const days = new Date(y, m+1, 0).getDate();
+
+      // add blank cells for alignment (start from Monday or Sunday; using Sunday here)
+      for(let i=0;i<firstDay;i++){
+        const blank = document.createElement("div");
+        blank.style = `width:38px;height:38px;margin:4px;display:inline-block;`;
+        cal.appendChild(blank);
+      }
+
+      for(let d=1; d<=days; d++){
+        const dateStr = `${y}-${m+1}-${d}`;
+        const state = mockData[dateStr] || 0;
+        let bg = "#eef2ff"; // default pale
+        let title = "No entry";
+        if(state === 1){ bg = "lightgreen"; title = "Mock - Given"; }
+        if(state === 2){ bg = "#ffb3b3"; title = "Mock - Missed"; }
+
+        const cell = document.createElement("div");
+        cell.style = `
+          padding:8px;margin:4px;display:inline-block;width:38px;height:38px;line-height:20px;
+          text-align:center;background:${bg};border-radius:6px;cursor:pointer;
+        `;
+        cell.title = `${dateStr} — ${title}`;
+        cell.innerText = d;
+        cell.onclick = () => toggleMock(dateStr);
+        cal.appendChild(cell);
+      }
+    }
+
+    function closeMock(){
+      document.getElementById("mockModal").style.display = "none";
+    }
+
+    /* -------------------------
+       Settings placeholder
+       ------------------------- */
+    document.getElementById('openSettings').addEventListener('click', (ev)=>{
+      ev.preventDefault();
+      alert('Settings placeholder — you can add preferences here.');
+      document.getElementById('sideMenu').style.left = '-260px';
+    });
+
+  </script>
+</body>
+</html>
